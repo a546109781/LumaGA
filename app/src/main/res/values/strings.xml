@@ -453,5 +453,6 @@
     <string name="grid_short">Grid</string>
     <string name="font_preview_forum_2">Gaming</string>
     <string name="font_preview_forum_3">Tech</string>
+    <string name="comments_d">Comments (%lld)</string>
     <string name="app_name">LumaGA</string>
 </resources>
