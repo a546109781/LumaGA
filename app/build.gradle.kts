@@ -73,6 +73,17 @@ android {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
+        // Release-mode test build for real-device testing: same runtime
+        // characteristics as release (non-debuggable, BuildConfig.DEBUG=false)
+        // but signed with the checked-in debug key and carrying the `.debug`
+        // applicationId so it can coexist with the release build and upgrade
+        // over a previous `.debug` install.
+        create("bench") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".debug"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+        }
     }
 
     buildFeatures {
