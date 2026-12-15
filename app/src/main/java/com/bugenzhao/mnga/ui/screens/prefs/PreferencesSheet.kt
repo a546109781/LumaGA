@@ -830,14 +830,18 @@ private fun themeColorDot(color: ThemeColor): Color {
 private fun applyLauncherIcon(context: android.content.Context, useNGA: Boolean) {
     val pm = context.packageManager
     val pkg = context.packageName
+    // Relative activity-alias names resolve against the manifest namespace
+    // (`com.bugenzhao.mnga`), not the applicationId — debug builds only add
+    // the `.debug` suffix to the applicationId.
+    val namespace = com.bugenzhao.mnga.MainActivity::class.java.name.substringBeforeLast('.')
     pm.setComponentEnabledSetting(
-        android.content.ComponentName(pkg, "$pkg.Launcher"),
+        android.content.ComponentName(pkg, "$namespace.Launcher"),
         if (useNGA) android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
         else android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
         android.content.pm.PackageManager.DONT_KILL_APP,
     )
     pm.setComponentEnabledSetting(
-        android.content.ComponentName(pkg, "$pkg.LauncherNGA"),
+        android.content.ComponentName(pkg, "$namespace.LauncherNGA"),
         if (useNGA) android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
         else android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
         android.content.pm.PackageManager.DONT_KILL_APP,

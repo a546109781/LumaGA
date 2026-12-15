@@ -60,6 +60,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Separate application ID for debug builds so a debug APK can be
+            // installed alongside the release build (different package and
+            // signing key) instead of failing with a signature mismatch.
+            applicationIdSuffix = ".debug"
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
