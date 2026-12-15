@@ -353,10 +353,22 @@ fun TopicDetailsScreen(
     // 胶囊页码指示器：当前页取屏幕顶部第一个可见楼层所在页，
     // 总页数取数据源。items/totalPages 是普通字段，靠 state
     // 快照触发重算（数据源每次落盘都伴随 state 发射）。
+    // 末页不足一屏时，滚到底也无法把末页楼层顶到最上面（会被内容高度夹住），
+    // 此时按“顶部可见楼层”会少算一页、末页按钮也永远不置灰；所以所有页都已
+    // 加载完且列表滚到底时，当前页直接按末页算。
     val indicatorCurrentPage by remember(dataSource) {
         derivedStateOf {
             state.items
             state.latestResponse
+            val info = listState.layoutInfo
+            val lastVisible = info.visibleItemsInfo.lastOrNull()
+            if (!dataSource.hasMore &&
+                lastVisible != null &&
+                lastVisible.index >= info.totalItemsCount - 1 &&
+                !listState.canScrollForward
+            ) {
+                return@derivedStateOf dataSource.totalPages.coerceAtLeast(1)
+            }
             val floor = currentRows.drop(listState.firstVisibleItemIndex)
                 .firstOrNull { it is RowSpec.Reply }
                 ?.let { (it as RowSpec.Reply).post.floor }
