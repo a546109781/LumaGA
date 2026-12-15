@@ -454,7 +454,7 @@ object StringsMap {
         "Grid Short" to "grid_short",
         "Font Preview Forum 2" to "font_preview_forum_2",
         "Font Preview Forum 3" to "font_preview_forum_3",
-        "Comments (%lld)" to "comments_d",
+        "Comments" to "comments",
         "Joined %@" to "joined_s",
         "First Page" to "first_page",
         "Last Page" to "last_page",
