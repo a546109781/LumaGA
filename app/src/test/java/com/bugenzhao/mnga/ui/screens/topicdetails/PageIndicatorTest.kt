@@ -21,9 +21,20 @@ class PageIndicatorTest {
     }
 
     @Test
-    fun `indicator width is 80 percent of the screen width`() {
-        assertEquals(288, pageIndicatorWidthDp(360))
-        assertEquals(320, pageIndicatorWidthDp(400))
-        assertEquals(343, pageIndicatorWidthDp(429))
+    fun `list width fits all pages when few`() {
+        // 3 pages * 48dp = 144dp, under the 400 - 64 cap.
+        assertEquals(144, pageListWidthDp(totalPages = 3, screenWidthDp = 400))
+    }
+
+    @Test
+    fun `list width is capped by screen width`() {
+        // 100 pages would need 4800dp; capped at 400 - 64.
+        assertEquals(336, pageListWidthDp(totalPages = 100, screenWidthDp = 400))
+    }
+
+    @Test
+    fun `list width has a 3-item minimum`() {
+        assertEquals(144, pageListWidthDp(totalPages = 1, screenWidthDp = 400))
+        assertEquals(96, pageListWidthDp(totalPages = 2, screenWidthDp = 400, itemWidthDp = 32))
     }
 }

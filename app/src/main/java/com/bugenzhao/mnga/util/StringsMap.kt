@@ -456,7 +456,5 @@ object StringsMap {
         "Font Preview Forum 3" to "font_preview_forum_3",
         "Comments" to "comments",
         "Joined %@" to "joined_s",
-        "First Page" to "first_page",
-        "Last Page" to "last_page",
     )
 }

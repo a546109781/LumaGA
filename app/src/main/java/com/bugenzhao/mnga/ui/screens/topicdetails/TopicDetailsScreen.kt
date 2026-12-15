@@ -353,22 +353,10 @@ fun TopicDetailsScreen(
     // 胶囊页码指示器：当前页取屏幕顶部第一个可见楼层所在页，
     // 总页数取数据源。items/totalPages 是普通字段，靠 state
     // 快照触发重算（数据源每次落盘都伴随 state 发射）。
-    // 末页不足一屏时，滚到底也无法把末页楼层顶到最上面（会被内容高度夹住），
-    // 此时按“顶部可见楼层”会少算一页、末页按钮也永远不置灰；所以所有页都已
-    // 加载完且列表最后一项可见时，当前页直接按末页算（不要求滚到不能再滚，
-    // 滚动惯性微调时 canScrollForward 可能又变回 true）。
     val indicatorCurrentPage by remember(dataSource) {
         derivedStateOf {
             state.items
             state.latestResponse
-            val info = listState.layoutInfo
-            val lastVisible = info.visibleItemsInfo.lastOrNull()
-            if (!dataSource.hasMore &&
-                lastVisible != null &&
-                lastVisible.index >= info.totalItemsCount - 1
-            ) {
-                return@derivedStateOf dataSource.totalPages.coerceAtLeast(1)
-            }
             val floor = currentRows.drop(listState.firstVisibleItemIndex)
                 .firstOrNull { it is RowSpec.Reply }
                 ?.let { (it as RowSpec.Reply).post.floor }
@@ -1033,7 +1021,7 @@ fun TopicDetailsScreen(
                     }
                 }
             }
-            // 胶囊页码指示器：`<< 可滑动页码 >>`，当前页居中；点击当前页码弹跳转弹窗。
+            // 胶囊页码指示器：长按展开横向页码列表，点击页码跳转。
             // 单页帖子不展示；单帖视图（onlyPostId）与 mock 主题不展示；
             // 可在设置-主题详情中关闭（底部快速翻页）。
             val showQuickPageJump by App.prefs.topicDetailsShowQuickPageJump.flow.collectAsState()
@@ -1041,6 +1029,7 @@ fun TopicDetailsScreen(
                 PageIndicatorOverlay(
                     currentPage = indicatorCurrentPage,
                     totalPages = indicatorTotalPages,
+                    isListScrolling = listState.isScrollInProgress,
                     onJumpToPage = { page ->
                         if (page != indicatorCurrentPage) {
                             // 复用右上角菜单已有的跳转路径：目标页首楼层 + 从目标页重载。

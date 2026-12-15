@@ -453,7 +453,5 @@
     <string name="font_preview_forum_3">技术讨论区</string>
     <string name="comments">评论</string>
     <string name="joined_s">注册 %1$s</string>
-    <string name="first_page">首页</string>
-    <string name="last_page">末页</string>
     <string name="app_name">LumaGA</string>
 </resources>
