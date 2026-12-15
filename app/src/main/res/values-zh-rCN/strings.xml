@@ -452,5 +452,6 @@
     <string name="font_preview_forum_2">游戏综合区</string>
     <string name="font_preview_forum_3">技术讨论区</string>
     <string name="comments_d">评论 (%lld)</string>
+    <string name="joined_s">注册 %1$s</string>
     <string name="app_name">LumaGA</string>
 </resources>
