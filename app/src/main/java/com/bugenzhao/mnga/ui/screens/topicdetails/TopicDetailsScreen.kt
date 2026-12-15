@@ -355,7 +355,8 @@ fun TopicDetailsScreen(
     // 快照触发重算（数据源每次落盘都伴随 state 发射）。
     // 末页不足一屏时，滚到底也无法把末页楼层顶到最上面（会被内容高度夹住），
     // 此时按“顶部可见楼层”会少算一页、末页按钮也永远不置灰；所以所有页都已
-    // 加载完且列表滚到底时，当前页直接按末页算。
+    // 加载完且列表最后一项可见时，当前页直接按末页算（不要求滚到不能再滚，
+    // 滚动惯性微调时 canScrollForward 可能又变回 true）。
     val indicatorCurrentPage by remember(dataSource) {
         derivedStateOf {
             state.items
@@ -364,8 +365,7 @@ fun TopicDetailsScreen(
             val lastVisible = info.visibleItemsInfo.lastOrNull()
             if (!dataSource.hasMore &&
                 lastVisible != null &&
-                lastVisible.index >= info.totalItemsCount - 1 &&
-                !listState.canScrollForward
+                lastVisible.index >= info.totalItemsCount - 1
             ) {
                 return@derivedStateOf dataSource.totalPages.coerceAtLeast(1)
             }
