@@ -455,5 +455,7 @@
     <string name="font_preview_forum_3">Tech</string>
     <string name="comments_d">Comments (%lld)</string>
     <string name="joined_s">Joined %1$s</string>
+    <string name="first_page">First Page</string>
+    <string name="last_page">Last Page</string>
     <string name="app_name">LumaGA</string>
 </resources>

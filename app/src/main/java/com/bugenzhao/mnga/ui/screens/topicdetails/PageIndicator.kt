@@ -51,11 +51,17 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bugenzhao.mnga.util.Haptics
+import com.bugenzhao.mnga.util.L
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -64,7 +70,8 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 private val CapsuleHeight = 40.dp
-private val CapsuleWidth = 120.dp
+private val CapsuleWidth = 160.dp
+private val EdgeButtonWidth = 36.dp
 private val ExpandedHeight = 56.dp
 private val PageItemWidth = 48.dp
 private const val LongPressTimeoutMs = 300L
@@ -95,7 +102,8 @@ internal fun pageListWidthDp(
 /**
  * 帖子详情页底部的胶囊页码指示器（复刻自 fluxdo 的 TopicProgress）。
  *
- * - 胶囊形态：显示 `当前页 / 总页数`，背景有阅读进度填充。
+ * - 胶囊形态：显示 `<< 当前页 / 总页数 >>`，背景有阅读进度填充；
+ *   两侧按钮快捷跳到首页/末页，已在首页（末页）时对应按钮禁用。
  * - 长按 300ms：形变为横向页码列表，可左右滑动，点击页码跳转。
  * - 点击胶囊外部或滑动帖子列表：收起回胶囊形态。
  * - 点击胶囊：打开跳转弹窗（与右上角菜单的 TopicJumpSelector 同一个）。
@@ -163,6 +171,7 @@ private fun PageCapsule(
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     val pressScope = rememberCoroutineScope()
     val view = LocalView.current
+    val context = LocalContext.current
     // 平台最小甩动速度阈值（px/s）：低于此速度松手则直接停，不启动惯性。
     val minFlingVelocity = remember(view) {
         android.view.ViewConfiguration.get(view.context)
@@ -271,35 +280,86 @@ private fun PageCapsule(
                     )
                 } else {
                     Row(
-                        Modifier.fillMaxSize(),
+                        Modifier.fillMaxSize().padding(horizontal = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
                     ) {
-                        Text(
-                            text = "$currentPage",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp,
-                            ),
-                            color = MaterialTheme.colorScheme.primary,
+                        PageEdgeButton(
+                            label = "<<",
+                            description = L.str(context, "First Page"),
+                            enabled = currentPage > 1,
+                            onClick = { onJumpToPage(1) },
                         )
-                        Text(
-                            text = " / ",
-                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                        )
-                        Text(
-                            text = "$totalPages",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 15.sp,
-                            ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        Row(
+                            Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                        ) {
+                            Text(
+                                text = "$currentPage",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 15.sp,
+                                ),
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Text(
+                                text = " / ",
+                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                            )
+                            Text(
+                                text = "$totalPages",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 15.sp,
+                                ),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        PageEdgeButton(
+                            label = ">>",
+                            description = L.str(context, "Last Page"),
+                            enabled = currentPage < totalPages,
+                            onClick = { onJumpToPage(totalPages) },
                         )
                     }
                 }
             }
         }
+    }
+}
+
+/** 胶囊两侧的首页/末页快捷按钮；已在首页（末页）时对应按钮置灰且不可点。 */
+@Composable
+private fun PageEdgeButton(
+    label: String,
+    description: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .width(EdgeButtonWidth)
+            .fillMaxHeight()
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+            ),
+            color = if (enabled) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
+            },
+            maxLines = 1,
+            // 读屏走按钮的 contentDescription，不再念出 << / >> 字形。
+            modifier = Modifier.clearAndSetSemantics {},
+        )
     }
 }
 
@@ -421,6 +481,9 @@ private fun Modifier.capsulePressDrag(
                 forwardDragToList(down, down.position.x)
                 return@awaitEachGesture
             }
+            // 胶囊态：首页/末页按钮已消费的按压交给子按钮，不再当成胶囊点击/长按
+            // （否则点按钮会同时触发胶囊 onTap 弹出跳转弹窗）。
+            if (down.isConsumed) return@awaitEachGesture
             // 胶囊态：按压检测。
             var longPressed = false
             val job = scope.launch {
