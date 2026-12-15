@@ -1021,7 +1021,7 @@ fun TopicDetailsScreen(
                     }
                 }
             }
-            // 胶囊页码指示器：长按展开横向页码列表，点击页码跳转。
+            // 胶囊页码指示器：`<< 可滑动页码 >>`，当前页居中；点击当前页码弹跳转弹窗。
             // 单页帖子不展示；单帖视图（onlyPostId）与 mock 主题不展示；
             // 可在设置-主题详情中关闭（底部快速翻页）。
             val showQuickPageJump by App.prefs.topicDetailsShowQuickPageJump.flow.collectAsState()
@@ -1029,7 +1029,6 @@ fun TopicDetailsScreen(
                 PageIndicatorOverlay(
                     currentPage = indicatorCurrentPage,
                     totalPages = indicatorTotalPages,
-                    isListScrolling = listState.isScrollInProgress,
                     onJumpToPage = { page ->
                         if (page != indicatorCurrentPage) {
                             // 复用右上角菜单已有的跳转路径：目标页首楼层 + 从目标页重载。
