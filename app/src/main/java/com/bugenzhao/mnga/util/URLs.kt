@@ -7,7 +7,15 @@ import com.bugenzhao.mnga.storage.PreferencesStorage
 object URLs {
     const val attachmentBase = "https://img.nga.cn/attachments/"
     const val defaultHost = "bbs.nga.cn"
-    val hosts = listOf("bbs.nga.cn", "ngabbs.com", "bbs.ngacn.cc")
+    val hosts = listOf("bbs.nga.cn", "ngabbs.com", "bbs.ngacn.cc", "nga.178.com")
+
+    /** Whether [host] is a known NGA mirror or the user's configured backend host. */
+    fun isLinkHost(host: String?): Boolean {
+        val normalized = host?.lowercase() ?: return false
+        if (hosts.any { it.equals(normalized, ignoreCase = true) }) return true
+        val backendHost = runCatching { Uri.parse(base).host }.getOrNull()
+        return backendHost != null && backendHost.equals(normalized, ignoreCase = true)
+    }
 
     fun base(host: String): String = "https://$host/"
     const val defaultBase = "https://bbs.nga.cn/"

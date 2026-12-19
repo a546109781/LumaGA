@@ -455,5 +455,12 @@
     <string name="font_preview_forum_3">Tech</string>
     <string name="comments">Comments</string>
     <string name="joined_s">Joined %1$s</string>
+    <string name="quoted_content">Quoted Content</string>
+    <string name="sticker">Sticker</string>
+    <string name="video">Video</string>
+    <string name="attachment">Attachment</string>
+    <string name="encrypted_content">Encrypted Content</string>
+    <string name="dice">Dice</string>
+    <string name="open_supported_links">Open Supported Links</string>
     <string name="app_name">LumaGA</string>
 </resources>

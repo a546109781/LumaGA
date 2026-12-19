@@ -58,11 +58,89 @@ internal fun findNgaScorePlaceholder(tagged: Span.Tagged): Span.Tagged? {
     }
 }
 
+/**
+ * Extra standard CSS color names beyond the upstream iOS [ContentPalette]
+ * (NGA accepts W3C color names in `[color=...]`).
+ */
+private val ExtraNamedColors: Map<String, Color> = mapOf(
+    "black" to Color(0xFF000000),
+    "gray" to Color(0xFF808080),
+    "grey" to Color(0xFF808080),
+    "darkgray" to Color(0xFFA9A9A9),
+    "darkgrey" to Color(0xFFA9A9A9),
+    "lightgray" to Color(0xFFD3D3D3),
+    "lightgrey" to Color(0xFFD3D3D3),
+    "dimgray" to Color(0xFF696969),
+    "dimgrey" to Color(0xFF696969),
+    "slategray" to Color(0xFF708090),
+    "slategrey" to Color(0xFF708090),
+    "darkslategray" to Color(0xFF2F4F4F),
+    "lightsteelblue" to Color(0xFFB0C4DE),
+    "yellow" to Color(0xFFFFFF00),
+    "gold" to Color(0xFFFFD700),
+    "khaki" to Color(0xFFF0E68C),
+    "pink" to Color(0xFFFFC0CB),
+    "hotpink" to Color(0xFFFF69B4),
+    "lightpink" to Color(0xFFFFB6C1),
+    "palevioletred" to Color(0xFFDB7093),
+    "violet" to Color(0xFFEE82EE),
+    "plum" to Color(0xFFDDA0DD),
+    "orchid" to Color(0xFFDA70D6),
+    "magenta" to Color(0xFFFF00FF),
+    "fuchsia" to Color(0xFFFF00FF),
+    "lavender" to Color(0xFFE6E6FA),
+    "blueviolet" to Color(0xFF8A2BE2),
+    "darkviolet" to Color(0xFF9400D3),
+    "mediumpurple" to Color(0xFF9370DB),
+    "slateblue" to Color(0xFF6A5ACD),
+    "darkslateblue" to Color(0xFF483D8B),
+    "midnightblue" to Color(0xFF191970),
+    "navy" to Color(0xFF000080),
+    "mediumblue" to Color(0xFF0000CD),
+    "dodgerblue" to Color(0xFF1E90FF),
+    "deepskyblue" to Color(0xFF00BFFF),
+    "lightblue" to Color(0xFFADD8E6),
+    "steelblue" to Color(0xFF4682B4),
+    "cornflowerblue" to Color(0xFF6495ED),
+    "aqua" to Color(0xFF00FFFF),
+    "cyan" to Color(0xFF00FFFF),
+    "darkcyan" to Color(0xFF008B8B),
+    "turquoise" to Color(0xFF40E0D0),
+    "mediumseagreen" to Color(0xFF3CB371),
+    "mediumspringgreen" to Color(0xFF00FA9A),
+    "darkgreen" to Color(0xFF006400),
+    "forestgreen" to Color(0xFF228B22),
+    "lightgreen" to Color(0xFF90EE90),
+    "palegreen" to Color(0xFF98FB98),
+    "lime" to Color(0xFF00FF00),
+    "olive" to Color(0xFF808000),
+    "olivedrab" to Color(0xFF6B8E23),
+    "yellowgreen" to Color(0xFF9ACD32),
+    "darkorange" to Color(0xFFFF8C00),
+    "goldenrod" to Color(0xFFDAA520),
+    "peru" to Color(0xFFCD853F),
+    "brown" to Color(0xFFA52A2A),
+    "maroon" to Color(0xFF800000),
+    "indianred" to Color(0xFFCD5C5C),
+    "salmon" to Color(0xFFFA8072),
+    "lightsalmon" to Color(0xFFFFA07A),
+    "darksalmon" to Color(0xFFE9967A),
+    "rosybrown" to Color(0xFFBC8F8F),
+    "tan" to Color(0xFFD2B48C),
+    "wheat" to Color(0xFFF5DEB3),
+    "beige" to Color(0xFFF5F5DC),
+    "ivory" to Color(0xFFFFFFF0),
+    "whitesmoke" to Color(0xFFF5F5F5),
+    "gainsboro" to Color(0xFFDCDCDC),
+)
+
 /** Parses a named NGA color or `#rgb` / `#rrggbb` / `#aarrggbb` hex color. */
 internal fun parseNgaColor(raw: String): Color? {
     val token = raw.trim()
     if (token.isEmpty()) return null
-    ContentPalette[token.lowercase()]?.let { return it }
+    val lower = token.lowercase()
+    ContentPalette[lower]?.let { return it }
+    ExtraNamedColors[lower]?.let { return it }
     if (!token.startsWith('#')) return null
     val hex = token.substring(1)
     return when (hex.length) {

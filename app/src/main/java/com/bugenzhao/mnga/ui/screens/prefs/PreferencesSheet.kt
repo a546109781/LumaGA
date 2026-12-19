@@ -10,35 +10,26 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Lan
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -96,15 +87,16 @@ private data class PickerOption<T>(
 )
 
 /**
- * The full-screen settings page, ported from `Views/PreferencesView.swift`.
- * Every preference of `PreferencesStorage` is wired to its `Pref` here. It
- * lives on the navigation stack (see [Route.Settings]), so pushing a settings
- * screen (block words, cache, about) slides it in like any other page, and
- * popping returns here with the list state restored.
+ * The preference sections, ported from `Views/PreferencesView.swift`. Every
+ * preference of `PreferencesStorage` is wired to its `Pref` here. Embedded at
+ * the bottom of the settings page (see [PersonalCenterScreen]); pushing a
+ * sub-screen (font size, block words, about) slides it in like any other page.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
+internal fun PreferencesContent(
+    navigator: Navigator,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     val prefs = App.prefs
     val scope = rememberCoroutineScope()
@@ -186,15 +178,9 @@ fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
         mutableStateOf(requestOption.customUa)
     }
 
-    fun dismiss() {
-        onDismiss()
-    }
-
-    val listState = rememberLazyListState()
-
     /** Open a settings screen; coming back is a plain pop. */
     fun pushScreen(route: Route) {
-        navigator?.push(route)
+        navigator.push(route)
     }
 
     val themeColor = ThemeColor.fromRaw(themeColorRaw)
@@ -204,290 +190,260 @@ fun PreferencesSheet(onDismiss: () -> Unit, navigator: Navigator? = null) {
     val resumeFrom = TopicResumeFrom.fromRaw(resumeFromRaw)
     val dateTimeStrategy = DateTimeStrategy.fromRaw(dateTimeStrategyRaw)
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(L.str(context, "Settings")) },
-                navigationIcon = {
-                    IconButton(onClick = { dismiss() }) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = L.str(context, "Done"),
-                        )
-                    }
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        // region General
+        Section(header = L.str(context, "General")) {
+            PickerRow(
+                title = L.str(context, "Color Scheme"),
+                valueLabel = colorSchemeLabel(context, colorScheme),
+                onClick = { picker = PickerKind.COLOR_SCHEME },
+            )
+            PickerRow(
+                title = L.str(context, "Theme Color"),
+                valueLabel = L.str(context, themeColor.label),
+                onClick = { picker = PickerKind.THEME_COLOR },
+            )
+            PickerRow(
+                title = L.str(context, "Font Size"),
+                valueLabel = fontSizeSummaryLabel(
+                    context,
+                    topicListPercent = FontScale.normalizePercent(topicListFontScalePercent),
+                    postContentPercent = FontScale.normalizePercent(postContentFontScalePercent),
+                    forumGridPercent = FontScale.normalizePercent(forumGridScalePercent),
+                ),
+                onClick = { pushScreen(Route.FontSizeSettings) },
+            )
+            SwitchRow(
+                title = L.str(context, "Lock Screen Rotation"),
+                checked = alwaysPortrait,
+                onChange = { prefs.alwaysPortraitOnPhone.value = it },
+            )
+            SwitchRow(
+                title = L.str(context, "Always Use In-App WebView"),
+                checked = useInAppSafari,
+                onChange = { prefs.useInAppSafari.value = it },
+            )
+            NavigationRow(
+                title = L.str(context, "Block Contents"),
+                onClick = { pushScreen(Route.BlockWords) },
+            )
+            SwitchRow(
+                title = L.str(context, "Sync Favorites"),
+                checked = useRemote,
+                onChange = { next ->
+                    App.favoriteForums.useRemote.value = next
+                    scope.launch { App.favoriteForums.sync() }
                 },
             )
-        },
-    ) { padding ->
-        LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
-            state = listState,
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        ) {
-            // region General
-            item(key = "general") {
-                Section(header = L.str(context, "General")) {
-                    PickerRow(
-                        title = L.str(context, "Color Scheme"),
-                        valueLabel = colorSchemeLabel(context, colorScheme),
-                        onClick = { picker = PickerKind.COLOR_SCHEME },
-                    )
-                    PickerRow(
-                        title = L.str(context, "Theme Color"),
-                        valueLabel = L.str(context, themeColor.label),
-                        onClick = { picker = PickerKind.THEME_COLOR },
-                    )
-                    PickerRow(
-                        title = L.str(context, "Font Size"),
-                        valueLabel = fontSizeSummaryLabel(
-                            context,
-                            topicListPercent = FontScale.normalizePercent(topicListFontScalePercent),
-                            postContentPercent = FontScale.normalizePercent(postContentFontScalePercent),
-                            forumGridPercent = FontScale.normalizePercent(forumGridScalePercent),
-                        ),
-                        onClick = { pushScreen(Route.FontSizeSettings) },
-                    )
-                    SwitchRow(
-                        title = L.str(context, "Lock Screen Rotation"),
-                        checked = alwaysPortrait,
-                        onChange = { prefs.alwaysPortraitOnPhone.value = it },
-                    )
-                    SwitchRow(
-                        title = L.str(context, "Always Use In-App WebView"),
-                        checked = useInAppSafari,
-                        onChange = { prefs.useInAppSafari.value = it },
-                    )
-                    NavigationRow(
-                        title = L.str(context, "Block Contents"),
-                        onClick = { pushScreen(Route.BlockWords) },
-                    )
-                    SwitchRow(
-                        title = L.str(context, "Sync Favorites"),
-                        checked = useRemote,
-                        onChange = { next ->
-                            App.favoriteForums.useRemote.value = next
-                            scope.launch { App.favoriteForums.sync() }
-                        },
-                    )
-                    SwitchRow(
-                        title = L.str(context, "Use NGA Classic Icon"),
-                        checked = useClassicIcon,
-                        onChange = { next ->
-                            prefs.useClassicIcon.value = next
-                            applyLauncherIcon(context, next)
-                        },
-                    )
-                }
-            }
-            // endregion
-            // region Topic List
-            item(key = "topic-list") {
-                Section(header = L.str(context, "Topic List")) {
-                    PickerRow(
-                        title = L.str(context, "Default Order"),
-                        valueLabel = orderLabel(context, defaultOrder),
-                        onClick = { picker = PickerKind.ORDER },
-                    )
-                    PickerRow(
-                        title = L.str(context, "Blocked Topics Style"),
-                        valueLabel = if (hideBlocked) {
-                            L.str(context, "Hide Topic")
-                        } else {
-                            L.str(context, "Redact Subject")
-                        },
-                        onClick = { picker = PickerKind.HIDE_BLOCKED },
-                    )
-                    SwitchRow(
-                        title = L.str(context, "Show Forum Shortcuts"),
-                        checked = showForumShortcut,
-                        onChange = { prefs.topicListShowForumShortcut.value = it },
-                    )
-                    SwitchRow(
-                        title = L.str(context, "Multicolor Subject"),
-                        checked = subjectMulticolor,
-                        onChange = { prefs.topicListSubjectMulticolor.value = it },
-                    )
-                    SwitchRow(
-                        title = L.str(context, "Compact Topic List"),
-                        checked = compactTopicList,
-                        onChange = { prefs.topicListRowStyle.value = it },
-                    )
-                    SwitchRow(
-                        title = L.str(context, "Refresh Button"),
-                        checked = showRefreshButton,
-                        onChange = { prefs.topicListShowRefreshButton.value = it },
-                    )
-                    SwitchRow(
-                        title = L.str(context, "Swipe to Favorite"),
-                        checked = swipeToFavor,
-                        onChange = { prefs.topicListSwipeToFavor.value = it },
-                    )
-                }
-            }
-            // endregion
-
-            // region Topic Details
-            item(key = "topic-details") {
-                Section(
-                    header = L.str(context, "Topic Details"),
-                    footer = L.str(context, "Web API Explained"),
-                ) {
-                    PickerRow(
-                        title = L.str(context, "Web API"),
-                        valueLabel = webApiStrategyLabel(context, webApiStrategy),
-                        onClick = { picker = PickerKind.WEB_API },
-                    )
-                    PickerRow(
-                        title = L.str(context, "Resume Reading Progress"),
-                        valueLabel = resumeFromLabel(context, resumeFrom),
-                        onClick = { picker = PickerKind.RESUME },
-                    )
-                    SwitchRow(
-                        title = L.str(context, "Auto Open in Browser when Banned"),
-                        checked = autoOpenInBrowserWhenBanned,
-                        onChange = { prefs.autoOpenInBrowserWhenBanned.value = it },
-                    )
-                    SwitchRow(
-                        title = L.str(context, "Quick Page Jump"),
-                        checked = showQuickPageJump,
-                        onChange = { prefs.topicDetailsShowQuickPageJump.value = it },
-                    )
-                }
-            }
-            // endregion
-
-            // region Post Row
-            item(key = "post-row") {
-                Section(header = L.str(context, "Post Row")) {
-                    PickerRow(
-                        title = L.str(context, "Date Display"),
-                        valueLabel = dateTimeStrategyLabel(context, dateTimeStrategy),
-                        onClick = { picker = PickerKind.DATE_TIME },
-                    )
-                    SwitchRow(
-                        title = L.str(context, "Show Signature"),
-                        checked = showSignature,
-                        onChange = { prefs.showSignature.value = it },
-                    )
-                    SwitchRow(
-                        title = L.str(context, "Show Author Indicator"),
-                        checked = showAuthorIndicator,
-                        onChange = { prefs.postRowShowAuthorIndicator.value = it },
-                    )
-                    SwitchRow(
-                        title = L.str(context, "Show User Register Date"),
-                        checked = showUserRegDate,
-                        onChange = { prefs.postRowShowUserRegDate.value = it },
-                    )
-                    SwitchRow(
-                        title = L.str(context, "Dim Images in Dark Mode"),
-                        checked = dimImages,
-                        onChange = { prefs.postRowDimImagesInDarkMode.value = it },
-                    )
-                }
-            }
-            // endregion
-
-            // region Appearance
-            item(key = "appearance") {
-                Section(header = L.str(context, "Appearance")) {
-                    SwitchRow(
-                        title = L.str(context, "Always Share Image as File"),
-                        checked = alwaysShareImageAsFile,
-                        onChange = { prefs.alwaysShareImageAsFile.value = it },
-                    )
-                    DownloadLocationRow(
-                        title = L.str(context, "Download Location"),
-                        valueLabel = DownloadDestination.label(downloadDirectoryUri),
-                        isCustom = downloadDirectoryUri.isNotBlank(),
-                        onChoose = {
-                            downloadFolderPicker.launch(
-                                downloadDirectoryUri.takeIf { it.isNotBlank() }?.let(Uri::parse)
-                            )
-                        },
-                        onUseDefault = {
-                            releaseDownloadDirectoryPermission(downloadDirectoryUri)
-                            prefs.downloadDirectoryUri.value = ""
-                        },
-                    )
-                }
-            }
-            // endregion
-
-            // region Backend
-            item(key = "backend") {
-                Section(header = L.str(context, "Backend")) {
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                        OutlinedTextField(
-                            value = baseURLText,
-                            onValueChange = { baseURLText = it },
-                            label = { Text(L.str(context, "LumaGA Backend")) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        TextButton(
-                            onClick = { prefs.setBaseURL(baseURLText.trim()) },
-                            enabled = baseURLText.trim() != requestOption.baseUrlV2,
-                        ) { Text(L.str(context, "Apply")) }
-                    }
-                    PickerRow(
-                        title = L.str(context, "Device Identity"),
-                        valueLabel = deviceLabel(context, device),
-                        onClick = { picker = PickerKind.DEVICE },
-                    )
-                    if (device == Device.CUSTOM) {
-                        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                            OutlinedTextField(
-                                value = customUAText,
-                                onValueChange = { customUAText = it },
-                                label = { Text(L.str(context, "Custom User-Agent")) },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            TextButton(
-                                onClick = { prefs.setCustomUA(customUAText.trim()) },
-                                enabled = customUAText.trim() != requestOption.customUa,
-                            ) { Text(L.str(context, "Apply")) }
-                        }
-                    }
-                }
-            }
-            // endregion
-
-            // region Laboratory
-            item(key = "laboratory") {
-                Section(header = L.str(context, "Laboratory")) {
-                    SwitchRow(
-                        title = L.str(context, "Enable Clock In"),
-                        checked = clockInEnabled,
-                        onChange = { prefs.clockInEnabled.value = it },
-                    )
-                    SwitchRow(
-                        title = L.str(context, "Auto Clock In on Launch"),
-                        checked = autoClockInOnLaunch,
-                        onChange = { prefs.autoClockInOnLaunch.value = it },
-                    )
-                }
-            }
-            // endregion
-
-            // region About
-            item(key = "about") {
-                Section(
-                    header = "LumaGA ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-                ) {
-                    NavigationRow(
-                        title = L.str(context, "About"),
-                        onClick = { pushScreen(Route.About) },
-                    )
-                    CheckForUpdatesRow()
-                }
-            }
-            // endregion
+            SwitchRow(
+                title = L.str(context, "Use NGA Classic Icon"),
+                checked = useClassicIcon,
+                onChange = { next ->
+                    prefs.useClassicIcon.value = next
+                    applyLauncherIcon(context, next)
+                },
+            )
+            NavigationRow(
+                title = L.str(context, "Open Supported Links"),
+                onClick = { openAppLinkSettings(context) },
+            )
         }
+        // endregion
+        // region Topic List
+        Section(header = L.str(context, "Topic List")) {
+            PickerRow(
+                title = L.str(context, "Default Order"),
+                valueLabel = orderLabel(context, defaultOrder),
+                onClick = { picker = PickerKind.ORDER },
+            )
+            PickerRow(
+                title = L.str(context, "Blocked Topics Style"),
+                valueLabel = if (hideBlocked) {
+                    L.str(context, "Hide Topic")
+                } else {
+                    L.str(context, "Redact Subject")
+                },
+                onClick = { picker = PickerKind.HIDE_BLOCKED },
+            )
+            SwitchRow(
+                title = L.str(context, "Show Forum Shortcuts"),
+                checked = showForumShortcut,
+                onChange = { prefs.topicListShowForumShortcut.value = it },
+            )
+            SwitchRow(
+                title = L.str(context, "Multicolor Subject"),
+                checked = subjectMulticolor,
+                onChange = { prefs.topicListSubjectMulticolor.value = it },
+            )
+            SwitchRow(
+                title = L.str(context, "Compact Topic List"),
+                checked = compactTopicList,
+                onChange = { prefs.topicListRowStyle.value = it },
+            )
+            SwitchRow(
+                title = L.str(context, "Refresh Button"),
+                checked = showRefreshButton,
+                onChange = { prefs.topicListShowRefreshButton.value = it },
+            )
+            SwitchRow(
+                title = L.str(context, "Swipe to Favorite"),
+                checked = swipeToFavor,
+                onChange = { prefs.topicListSwipeToFavor.value = it },
+            )
+        }
+        // endregion
 
+        // region Topic Details
+        Section(
+            header = L.str(context, "Topic Details"),
+            footer = L.str(context, "Web API Explained"),
+        ) {
+            PickerRow(
+                title = L.str(context, "Web API"),
+                valueLabel = webApiStrategyLabel(context, webApiStrategy),
+                onClick = { picker = PickerKind.WEB_API },
+            )
+            PickerRow(
+                title = L.str(context, "Resume Reading Progress"),
+                valueLabel = resumeFromLabel(context, resumeFrom),
+                onClick = { picker = PickerKind.RESUME },
+            )
+            SwitchRow(
+                title = L.str(context, "Auto Open in Browser when Banned"),
+                checked = autoOpenInBrowserWhenBanned,
+                onChange = { prefs.autoOpenInBrowserWhenBanned.value = it },
+            )
+            SwitchRow(
+                title = L.str(context, "Quick Page Jump"),
+                checked = showQuickPageJump,
+                onChange = { prefs.topicDetailsShowQuickPageJump.value = it },
+            )
+        }
+        // endregion
+
+        // region Post Row
+        Section(header = L.str(context, "Post Row")) {
+            PickerRow(
+                title = L.str(context, "Date Display"),
+                valueLabel = dateTimeStrategyLabel(context, dateTimeStrategy),
+                onClick = { picker = PickerKind.DATE_TIME },
+            )
+            SwitchRow(
+                title = L.str(context, "Show Signature"),
+                checked = showSignature,
+                onChange = { prefs.showSignature.value = it },
+            )
+            SwitchRow(
+                title = L.str(context, "Show Author Indicator"),
+                checked = showAuthorIndicator,
+                onChange = { prefs.postRowShowAuthorIndicator.value = it },
+            )
+            SwitchRow(
+                title = L.str(context, "Show User Register Date"),
+                checked = showUserRegDate,
+                onChange = { prefs.postRowShowUserRegDate.value = it },
+            )
+            SwitchRow(
+                title = L.str(context, "Dim Images in Dark Mode"),
+                checked = dimImages,
+                onChange = { prefs.postRowDimImagesInDarkMode.value = it },
+            )
+        }
+        // endregion
+
+        // region Appearance
+        Section(header = L.str(context, "Appearance")) {
+            SwitchRow(
+                title = L.str(context, "Always Share Image as File"),
+                checked = alwaysShareImageAsFile,
+                onChange = { prefs.alwaysShareImageAsFile.value = it },
+            )
+            DownloadLocationRow(
+                title = L.str(context, "Download Location"),
+                valueLabel = DownloadDestination.label(downloadDirectoryUri),
+                isCustom = downloadDirectoryUri.isNotBlank(),
+                onChoose = {
+                    downloadFolderPicker.launch(
+                        downloadDirectoryUri.takeIf { it.isNotBlank() }?.let(Uri::parse)
+                    )
+                },
+                onUseDefault = {
+                    releaseDownloadDirectoryPermission(downloadDirectoryUri)
+                    prefs.downloadDirectoryUri.value = ""
+                },
+            )
+        }
+        // endregion
+
+        // region Backend
+        Section(header = L.str(context, "Backend")) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                OutlinedTextField(
+                    value = baseURLText,
+                    onValueChange = { baseURLText = it },
+                    label = { Text(L.str(context, "LumaGA Backend")) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                TextButton(
+                    onClick = { prefs.setBaseURL(baseURLText.trim()) },
+                    enabled = baseURLText.trim() != requestOption.baseUrlV2,
+                ) { Text(L.str(context, "Apply")) }
+            }
+            PickerRow(
+                title = L.str(context, "Device Identity"),
+                valueLabel = deviceLabel(context, device),
+                onClick = { picker = PickerKind.DEVICE },
+            )
+            if (device == Device.CUSTOM) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    OutlinedTextField(
+                        value = customUAText,
+                        onValueChange = { customUAText = it },
+                        label = { Text(L.str(context, "Custom User-Agent")) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    TextButton(
+                        onClick = { prefs.setCustomUA(customUAText.trim()) },
+                        enabled = customUAText.trim() != requestOption.customUa,
+                    ) { Text(L.str(context, "Apply")) }
+                }
+            }
+        }
+        // endregion
+
+        // region Laboratory
+        Section(header = L.str(context, "Laboratory")) {
+            SwitchRow(
+                title = L.str(context, "Enable Clock In"),
+                checked = clockInEnabled,
+                onChange = { prefs.clockInEnabled.value = it },
+            )
+            SwitchRow(
+                title = L.str(context, "Auto Clock In on Launch"),
+                checked = autoClockInOnLaunch,
+                onChange = { prefs.autoClockInOnLaunch.value = it },
+            )
+        }
+        // endregion
+
+        // region About
+        Section(
+            header = "LumaGA ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+        ) {
+            NavigationRow(
+                title = L.str(context, "About"),
+                onClick = { pushScreen(Route.About) },
+            )
+            CheckForUpdatesRow()
+        }
+        // endregion
     }
+
     // region picker dialogs
     val currentPicker = picker
     when (currentPicker) {
@@ -821,6 +777,28 @@ private fun themeColorDot(color: ThemeColor): Color {
 }
 
 // endregion
+
+/**
+ * Opens the system "Open by default" page for this app. Android 12+ routes
+ * unverified web links to the default browser unless the user chooses "open
+ * in this app" there; NGA domains do not publish Digital Asset Links for
+ * LumaGA, so this manual toggle is required for external NGA links.
+ */
+private fun openAppLinkSettings(context: android.content.Context) {
+    val packageUri = Uri.parse("package:${context.packageName}")
+    val appLinksIntent = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+        Intent(android.provider.Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, packageUri)
+    } else null
+    val opened = appLinksIntent != null &&
+        runCatching { context.startActivity(appLinksIntent) }.isSuccess
+    if (!opened) {
+        runCatching {
+            context.startActivity(
+                Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri)
+            )
+        }
+    }
+}
 
 /**
  * Switches the home-screen launcher icon by enabling one of the two

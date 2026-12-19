@@ -38,6 +38,7 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.OpenInBrowser
 import androidx.compose.material.icons.outlined.PlaylistAddCheck
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.StarBorder
@@ -110,7 +111,8 @@ private fun favoriteGridKey(forum: Forum): String = "fav-${forumIdKey(forum.id)}
 @Composable
 fun ForumListScreen(
     navigator: Navigator,
-    onShowUserMenu: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onOpenProfile: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val view = LocalView.current
@@ -207,32 +209,37 @@ fun ForumListScreen(
                     )
                 },
                 navigationIcon = {
-                    // User menu avatar button with a 1dp accent ring. The start
-                    // padding mirrors the visual gap of the trailing MoreVert
-                    // icon so the avatar and the "More" icon sit symmetrically.
-                    IconButton(
-                        onClick = onShowUserMenu,
-                        modifier = Modifier.padding(start = 14.dp),
-                    ) {
-                        Box(
-                            Modifier
-                                .size(30.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary),
-                            contentAlignment = Alignment.Center,
-                        ) {
+                    // Two leading buttons: Settings opens the personal/settings
+                    // menu, and the avatar jumps straight to the user's own
+                    // profile page. The avatar keeps its 1dp accent ring.
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = onOpenSettings) {
+                            Icon(
+                                Icons.Outlined.Settings,
+                                contentDescription = L.str(context, "Settings"),
+                            )
+                        }
+                        IconButton(onClick = onOpenProfile) {
                             Box(
                                 Modifier
-                                    .size(28.dp)
+                                    .size(30.dp)
                                     .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surface),
+                                    .background(MaterialTheme.colorScheme.primary),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Avatar(
-                                    url = currentUser?.avatarUrl,
-                                    name = currentUser?.nameDisplayCompat,
-                                    size = 26,
-                                )
+                                Box(
+                                    Modifier
+                                        .size(28.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.surface),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Avatar(
+                                        url = currentUser?.avatarUrl,
+                                        name = currentUser?.nameDisplayCompat,
+                                        size = 26,
+                                    )
+                                }
                             }
                         }
                     }

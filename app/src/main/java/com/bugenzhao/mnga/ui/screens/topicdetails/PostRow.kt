@@ -2,7 +2,12 @@ package com.bugenzhao.mnga.ui.screens.topicdetails
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -805,10 +810,16 @@ private fun CommentSection(comments: List<Post>, postId: PostId) {
                 shape = replyBandCardShape(!expanded),
                 onToggle = { expanded = !expanded },
             )
-            if (expanded) {
-                comments.forEachIndexed { index, comment ->
-                    if (index > 0) ReplyBandDivider(accent = accent)
-                    PostCommentRow(comment = comment, isLast = index == comments.lastIndex)
+            AnimatedVisibility(
+                visible = expanded,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut(),
+            ) {
+                Column(Modifier.fillMaxWidth()) {
+                    comments.forEachIndexed { index, comment ->
+                        if (index > 0) ReplyBandDivider(accent = accent)
+                        PostCommentRow(comment = comment, isLast = index == comments.lastIndex)
+                    }
                 }
             }
         }

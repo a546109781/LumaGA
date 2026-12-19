@@ -16,10 +16,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.HistoryEdu
 import androidx.compose.material.icons.filled.MicOff
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.Comment
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Event
@@ -436,7 +438,10 @@ fun UserProfileHeader(
     onEditSignature: () -> Unit = {},
     onNewMessage: () -> Unit = {},
     onBlockUser: () -> Unit = {},
-    onShare: () -> Unit = {},
+    onOpenNotifications: () -> Unit = {},
+    onOpenShortMessages: () -> Unit = {},
+    onOpenFavorites: () -> Unit = {},
+    onOpenHistory: () -> Unit = {},
     signatureContent: (@Composable (PostContent) -> Unit)? = null,
 ) {
     Surface(
@@ -463,12 +468,16 @@ fun UserProfileHeader(
                 onEditSignature = onEditSignature,
                 onNewMessage = onNewMessage,
                 onBlockUser = onBlockUser,
-                onShare = onShare,
+                onOpenNotifications = onOpenNotifications,
+                onOpenShortMessages = onOpenShortMessages,
+                onOpenFavorites = onOpenFavorites,
+                onOpenHistory = onOpenHistory,
             )
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ActionRow(
     isMyself: Boolean,
@@ -477,29 +486,54 @@ private fun ActionRow(
     onEditSignature: () -> Unit,
     onNewMessage: () -> Unit,
     onBlockUser: () -> Unit,
-    onShare: () -> Unit,
+    onOpenNotifications: () -> Unit,
+    onOpenShortMessages: () -> Unit,
+    onOpenFavorites: () -> Unit,
+    onOpenHistory: () -> Unit,
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        val tint = MaterialTheme.colorScheme.onSurfaceVariant
-        if (isMyself) {
-            HeaderAction(Icons.Outlined.EditNote, "Edit Signature", tint, onEditSignature)
+    val tint = MaterialTheme.colorScheme.onSurfaceVariant
+    if (isMyself) {
+        // Own profile: every action takes an equal share of the row, so the
+        // left/right margins and the gaps between icons are all even.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            HeaderAction(
+                Icons.Outlined.EditNote, "Edit Signature", tint, onEditSignature,
+                Modifier.weight(1f),
+            )
+            HeaderAction(
+                Icons.Filled.Notifications, "Notifications", tint, onOpenNotifications,
+                Modifier.weight(1f),
+            )
+            HeaderAction(
+                Icons.AutoMirrored.Filled.Chat, "Short Messages", tint, onOpenShortMessages,
+                Modifier.weight(1f),
+            )
+            HeaderAction(
+                Icons.Filled.Bookmark, "Favorite Topics", tint, onOpenFavorites,
+                Modifier.weight(1f),
+            )
+            HeaderAction(
+                Icons.Filled.HistoryEdu, "History", tint, onOpenHistory,
+                Modifier.weight(1f),
+            )
         }
-        if (!isMyself && !anonymous) {
-            HeaderAction(Icons.AutoMirrored.Filled.Chat, "New Short Message", tint, onNewMessage)
-        }
-        if (!isMyself) {
+    } else {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            if (!anonymous) {
+                HeaderAction(Icons.AutoMirrored.Filled.Chat, "New Short Message", tint, onNewMessage)
+            }
             HeaderAction(
                 Icons.Outlined.FrontHand,
                 if (blocked) "Unblock This User" else "Block This User",
                 tint,
                 onBlockUser,
             )
-        }
-        if (!anonymous) {
-            HeaderAction(Icons.Filled.Share, "Share", tint, onShare)
         }
     }
 }
@@ -510,15 +544,16 @@ private fun HeaderAction(
     labelKey: String,
     tint: Color,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),
-        modifier = Modifier
+        modifier = modifier
             .clip(RoundedCornerShape(8.dp))
             .clickable { onClick() }
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .padding(horizontal = 6.dp, vertical = 6.dp),
     ) {
         Icon(icon, contentDescription = L.str(context, labelKey), tint = tint)
         Text(

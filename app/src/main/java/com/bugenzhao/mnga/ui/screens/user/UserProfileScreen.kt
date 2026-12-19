@@ -46,6 +46,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -73,6 +74,7 @@ import com.bugenzhao.mnga.ui.post.ContentActions
 import com.bugenzhao.mnga.ui.post.ContentEnv
 import com.bugenzhao.mnga.ui.post.PostContent
 import com.bugenzhao.mnga.ui.post.PostFontSize
+import com.bugenzhao.mnga.ui.post.PostPreview
 import com.bugenzhao.mnga.ui.screens.topiclist.TopicRow
 import com.bugenzhao.mnga.util.L
 import com.bugenzhao.mnga.util.URLs
@@ -146,7 +148,9 @@ fun UserProfileScreen(
     val sentSignature by signaturePostModel.sent.collectAsState()
     var showSignatureEditor by remember { mutableStateOf(false) }
 
-    val tab = remember { mutableStateOf(ProfileTab.TOPICS) }
+    // Saved across pushes so popping back from a topic keeps the active tab.
+    var tabName by rememberSaveable { mutableStateOf(ProfileTab.TOPICS.name) }
+    val tab = ProfileTab.valueOf(tabName)
 
     if (resolvedUser == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -173,8 +177,8 @@ fun UserProfileScreen(
     LaunchedEffect(topicDataSource) {
         if (topicDataSource.notLoaded) topicDataSource.initialLoad()
     }
-    LaunchedEffect(postDataSource, tab.value) {
-        if (tab.value == ProfileTab.POSTS && postDataSource.notLoaded) {
+    LaunchedEffect(postDataSource, tab) {
+        if (tab == ProfileTab.POSTS && postDataSource.notLoaded) {
             postDataSource.initialLoad()
         }
     }
@@ -197,26 +201,17 @@ fun UserProfileScreen(
     }
 
     val displayName = resolvedUser.name.displayString
-    val title =
-        if (resolvedUser.isAnonymousUser) L.str(context, "Anonymous User")
-        else displayName.ifEmpty { L.str(context, "User Profile") }
+    val title = when {
+        isMyself -> L.str(context, "Personal Center")
+        resolvedUser.isAnonymousUser -> L.str(context, "Anonymous User")
+        else -> displayName.ifEmpty { L.str(context, "User Profile") }
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    Column {
-                        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (shouldShowList) {
-                            Text(
-                                if (tab.value == ProfileTab.TOPICS)
-                                    L.str(context, "%@'s Topics", displayName)
-                                else L.str(context, "%@'s Posts", displayName),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                    Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 },
                 navigationIcon = {
                     IconButton(onClick = { navigator.pop() }) {
@@ -249,13 +244,13 @@ fun UserProfileScreen(
         // item-provider update can land after the layout pass and no new
         // pass is scheduled), leaving the rows invisible until the next
         // recomposition (e.g. a tab switch) forces a relayout.
-        val activeDS = if (tab.value == ProfileTab.TOPICS) topicDataSource else postDataSource
+        val activeDS = if (tab == ProfileTab.TOPICS) topicDataSource else postDataSource
         val activeIsEmpty =
-            if (tab.value == ProfileTab.TOPICS) topicState.items.isEmpty()
+            if (tab == ProfileTab.TOPICS) topicState.items.isEmpty()
             else postState.items.isEmpty()
 
         // Prefetch when approaching the end of the active list.
-        val activeItems = if (tab.value == ProfileTab.TOPICS) topicState.items
+        val activeItems = if (tab == ProfileTab.TOPICS) topicState.items
         else postState.items
         LaunchedEffect(listState, activeItems.size) {
             snapshotFlow {
@@ -263,7 +258,7 @@ fun UserProfileScreen(
                 last >= activeItems.size - 3
             }.collect { nearEnd ->
                 if (nearEnd && activeItems.isNotEmpty()) {
-                    if (tab.value == ProfileTab.TOPICS) topicDataSource.loadMoreIfNeeded(activeItems.size - 1)
+                    if (tab == ProfileTab.TOPICS) topicDataSource.loadMoreIfNeeded(activeItems.size - 1)
                     else postDataSource.loadMoreIfNeeded(activeItems.size - 1)
                 }
             }
@@ -304,7 +299,18 @@ fun UserProfileScreen(
                                 }
                             },
                             onBlockUser = { App.blockWords.toggleUser(resolvedUser.name) },
-                            onShare = { shareUser(context, resolvedUser) },
+                            onOpenNotifications = { navigator.push(Route.Notifications) },
+                            onOpenShortMessages = {
+                                if (checkPlusFeature(PlusFeature.SHORT_MESSAGE)) {
+                                    navigator.push(Route.ShortMessages)
+                                }
+                            },
+                            onOpenFavorites = { navigator.push(Route.Favorites) },
+                            onOpenHistory = {
+                                if (checkPlusFeature(PlusFeature.TOPIC_HISTORY)) {
+                                    navigator.push(Route.History)
+                                }
+                            },
                             signatureContent = resolvedSignatureRenderer,
                         )
                 }
@@ -325,8 +331,8 @@ fun UserProfileScreen(
                         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                             ProfileTab.entries.forEachIndexed { index, entry ->
                                 SegmentedButton(
-                                    selected = tab.value == entry,
-                                    onClick = { tab.value = entry },
+                                    selected = tab == entry,
+                                    onClick = { tabName = entry.name },
                                     shape = SegmentedButtonDefaults.itemShape(
                                         index = index,
                                         count = ProfileTab.entries.size,
@@ -336,7 +342,7 @@ fun UserProfileScreen(
                         }
                     }
 
-                    if (tab.value == ProfileTab.TOPICS) {
+                    if (tab == ProfileTab.TOPICS) {
                         item(key = "topics-header") {
                             SectionHeader(L.str(context, "%@'s Topics", displayName))
                         }
@@ -405,8 +411,8 @@ fun UserProfileScreen(
                     }
 
                     item(key = "footer") {
-                        val active = if (tab.value == ProfileTab.TOPICS) topicState else postState
-                        val ds = if (tab.value == ProfileTab.TOPICS) topicDataSource else postDataSource
+                        val active = if (tab == ProfileTab.TOPICS) topicState else postState
+                        val ds = if (tab == ProfileTab.TOPICS) topicDataSource else postDataSource
                         com.bugenzhao.mnga.ui.components.AdaptiveFooter(
                             loading = active.isLoading,
                             noMore = !ds.hasMore,
@@ -535,8 +541,8 @@ private fun UserPostRow(tp: TopicWithLightPost, onClick: () -> Unit) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        RawPostContent(
-            tp.post.content,
+        PostPreview(
+            content = tp.post.content,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 3,
@@ -583,11 +589,6 @@ internal fun userWebURL(user: User): String? = when {
         URLs.base + "nuke.php?func=ucp&username=" +
             URLEncoder.encode(user.name.normal, "UTF-8")
     else -> null
-}
-
-internal fun shareUser(context: android.content.Context, user: User) {
-    val url = userMNGAURL(user) ?: userWebURL(user) ?: return
-    shareText(context, url, user.name.displayString)
 }
 
 internal fun shareText(context: android.content.Context, text: String, title: String?) {

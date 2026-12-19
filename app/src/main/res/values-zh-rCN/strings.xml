@@ -453,5 +453,12 @@
     <string name="font_preview_forum_3">技术讨论区</string>
     <string name="comments">评论</string>
     <string name="joined_s">注册 %1$s</string>
+    <string name="quoted_content">引用内容</string>
+    <string name="sticker">表情</string>
+    <string name="video">视频</string>
+    <string name="attachment">附件</string>
+    <string name="encrypted_content">加密内容</string>
+    <string name="dice">骰子</string>
+    <string name="open_supported_links">打开支持的链接</string>
     <string name="app_name">LumaGA</string>
 </resources>

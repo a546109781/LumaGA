@@ -38,7 +38,6 @@ object RouteCodec {
     const val ROUTE_BLOCK_WORDS = "block-words"
     const val ROUTE_BLOCKED_USERS = "blocked-users"
     const val ROUTE_ABOUT = "about"
-    const val ROUTE_SETTINGS = "settings"
     const val ROUTE_FONT_SIZE_SETTINGS = "font-size-settings"
     const val ROUTE_NOTIFICATIONS = "notifications"
     const val ROUTE_CLOCK_IN = "clock-in"
@@ -91,7 +90,6 @@ object RouteCodec {
         Route.BlockWords -> ROUTE_BLOCK_WORDS
         Route.BlockedUsers -> ROUTE_BLOCKED_USERS
         Route.About -> ROUTE_ABOUT
-        Route.Settings -> ROUTE_SETTINGS
         Route.FontSizeSettings -> ROUTE_FONT_SIZE_SETTINGS
         Route.Notifications -> ROUTE_NOTIFICATIONS
         Route.ClockIn -> ROUTE_CLOCK_IN
@@ -120,7 +118,6 @@ object RouteCodec {
             ROUTE_BLOCK_WORDS -> Route.BlockWords
             ROUTE_BLOCKED_USERS -> Route.BlockedUsers
             ROUTE_ABOUT -> Route.About
-            ROUTE_SETTINGS -> Route.Settings
             ROUTE_FONT_SIZE_SETTINGS -> Route.FontSizeSettings
             ROUTE_NOTIFICATIONS -> Route.Notifications
             ROUTE_CLOCK_IN -> Route.ClockIn

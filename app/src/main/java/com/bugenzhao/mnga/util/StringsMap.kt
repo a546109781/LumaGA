@@ -363,6 +363,7 @@ object StringsMap {
         "Multicolor Subject" to "multicolor_subject",
         "Sync Favorites" to "sync_favorites",
         "Use NGA Classic Icon" to "use_nga_classic_icon",
+        "Open Supported Links" to "open_supported_links",
         "Compact Topic List" to "compact_topic_list",
         "Back" to "back",
         "Sync Favorite Forums" to "sync_favorite_forums",
@@ -456,5 +457,11 @@ object StringsMap {
         "Font Preview Forum 3" to "font_preview_forum_3",
         "Comments" to "comments",
         "Joined %@" to "joined_s",
+        "Quoted Content" to "quoted_content",
+        "Sticker" to "sticker",
+        "Video" to "video",
+        "Attachment" to "attachment",
+        "Encrypted Content" to "encrypted_content",
+        "Dice" to "dice",
     )
 }

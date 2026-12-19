@@ -91,16 +91,16 @@ sealed class NavigationIdentifier {
                 }
             }
 
-            if (url.scheme in listOf("http", "https") &&
-                url.host?.lowercase() in URLs.hosts.map { it.lowercase() }
+            if (url.scheme?.lowercase() in listOf("http", "https") &&
+                URLs.isLinkHost(url.host)
             ) {
-                val tid = firstQuery("tid")
-                val pid = firstQuery("pid")
-                val stid = firstQuery("stid")
-                val fid = firstQuery("fid")
-                val uid = firstQuery("uid")
-                val username = firstQuery("username")
-                return when (url.path) {
+                val tid = firstQuery("tid")?.trim()
+                val pid = firstQuery("pid")?.trim()
+                val stid = firstQuery("stid")?.trim()
+                val fid = firstQuery("fid")?.trim()
+                val uid = firstQuery("uid")?.trim()
+                val username = firstQuery("username")?.trim()
+                return when (url.path?.lowercase()?.trimEnd('/')) {
                     "/read.php" -> when {
                         !tid.isNullOrEmpty() -> NavigationIdentifier.TopicID(tid, firstQuery("fav"))
                         !pid.isNullOrEmpty() -> NavigationIdentifier.PostID(pid)
@@ -163,9 +163,45 @@ class SchemesModel(
 
     fun canNavigateTo(url: Uri): Boolean = NavigationIdentifier.parse(url) != null
 
+    /**
+     * Rewrites an NGA link whose origin differs from the configured backend
+     * base to that backend base, keeping the clicked link's path, query and
+     * fragment. Links already on the backend (or unrelated links) are left
+     * untouched.
+     */
+    fun normalizeExternalLink(url: Uri): Uri {
+        val scheme = url.scheme?.lowercase()
+        if (scheme != "http" && scheme != "https") return url
+        val path = url.path?.lowercase()?.trimEnd('/') ?: return url
+        if (path !in NGA_LINK_PATHS) return url
+        if (!URLs.isLinkHost(url.host)) return url
+        val backend = runCatching { Uri.parse(URLs.base) }.getOrNull() ?: return url
+        if (backend.scheme.isNullOrEmpty() || backend.encodedAuthority.isNullOrEmpty()) return url
+        if (sameBackend(url, backend)) return url
+        val basePath = backend.encodedPath?.trimEnd('/').orEmpty()
+        val clickedPath = url.encodedPath.orEmpty()
+        val joinedPath =
+            if (basePath.isEmpty()) clickedPath else basePath + "/" + clickedPath.trimStart('/')
+        return url.buildUpon()
+            .scheme(backend.scheme)
+            .encodedAuthority(backend.encodedAuthority)
+            .encodedPath(joinedPath)
+            .build()
+    }
+
+    private fun sameBackend(url: Uri, backend: Uri): Boolean {
+        if (!url.scheme.equals(backend.scheme, ignoreCase = true)) return false
+        if (!url.host.equals(backend.host, ignoreCase = true)) return false
+        if (url.port != backend.port) return false
+        val basePath = backend.encodedPath?.trimEnd('/').orEmpty()
+        val path = url.encodedPath.orEmpty()
+        return basePath.isEmpty() || path == basePath || path.startsWith("$basePath/")
+    }
+
     fun navigateTo(url: Uri) {
-        val id = NavigationIdentifier.parse(url) ?: return
-        ToastModel.showAuto(ToastModel.Message.OpenURL(url.toString()))
+        val normalized = normalizeExternalLink(url)
+        val id = NavigationIdentifier.parse(normalized) ?: return
+        ToastModel.showAuto(ToastModel.Message.OpenURL(normalized.toString()))
         present(id)
     }
 
@@ -193,7 +229,7 @@ class SchemesModel(
         val text = clip?.text?.toString()
         val uri = clip?.uri ?: text?.let { runCatching { Uri.parse(it) }.getOrNull() }
         if (uri == null) return false
-        val id = NavigationIdentifier.parse(uri)
+        val id = NavigationIdentifier.parse(normalizeExternalLink(uri))
         if (id == null) {
             ToastModel.showAuto(
                 ToastModel.Message.Error("Not a valid NGA or LumaGA link in the pasteboard.")
@@ -204,5 +240,9 @@ class SchemesModel(
         // resume, where a toast in the middle of the screen is noise.
         present(id)
         return true
+    }
+
+    companion object {
+        private val NGA_LINK_PATHS = setOf("/read.php", "/thread.php", "/nuke.php")
     }
 }

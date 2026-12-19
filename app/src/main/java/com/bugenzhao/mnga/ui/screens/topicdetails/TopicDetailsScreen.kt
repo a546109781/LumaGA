@@ -1,5 +1,10 @@
 package com.bugenzhao.mnga.ui.screens.topicdetails
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
@@ -392,17 +397,17 @@ fun TopicDetailsScreen(
     LaunchedEffect(action, rows) {
         action.scrollToPid.collect { pid ->
             if (pid != null) {
-                val index = rows.indexOfFirst { it.pid == pid }
-                if (index >= 0) {
-                    listState.animateScrollToItem(index)
-                    action.scrollToPid.value = null
-                } else if (hotRepliesCollapsed &&
+                // 目标在已折叠的热门回复里：先展开（收回的列表项仍在 rows 中，
+                // 但高度为 0），待 rows 重启后重新发出同一个 pid 再滚动。
+                val collapsedHotReply = hotRepliesCollapsed &&
                     visibleFirst?.hotRepliesList?.any { it.id.pid == pid } == true
-                ) {
-                    // 目标在已折叠的热门回复里：展开后本 effect 随 rows 重启，
-                    // StateFlow 会重新发出同一个 pid，届时再滚动。
+                if (collapsedHotReply) {
                     hotRepliesCollapsed = false
                 } else {
+                    val index = rows.indexOfFirst { it.pid == pid }
+                    if (index >= 0) {
+                        listState.animateScrollToItem(index)
+                    }
                     action.scrollToPid.value = null
                 }
             }
@@ -1197,10 +1202,10 @@ private fun buildRows(
     val rows = mutableListOf<RowSpec>(RowSpec.Header)
     first?.hotRepliesList?.takeIf { it.isNotEmpty() }?.let { hot ->
         rows += RowSpec.HotHeader(hot.size, collapsed = hotCollapsed)
-        if (!hotCollapsed) {
-            hot.forEachIndexed { index, post ->
-                rows += RowSpec.HotReply(post, isLast = index == hot.lastIndex)
-            }
+        // 折叠时保留热门回复行（以零高度存在），这样展开/收起时列表项
+        // 不被移除，AnimatedVisibility 可以播放高度与淡入淡出动画。
+        hot.forEachIndexed { index, post ->
+            rows += RowSpec.HotReply(post, isLast = index == hot.lastIndex)
         }
     }
 
@@ -1368,30 +1373,36 @@ private fun TopicDetailsRow(
             onToggle = onToggleHotReplies,
         )
 
-        is RowSpec.HotReply -> Box(
-            Modifier.hotBandCard(
-                topRounded = false,
-                bottomRounded = row.isLast,
-                separated = !row.isLast,
-            ),
+        is RowSpec.HotReply -> AnimatedVisibility(
+            visible = !hotCollapsed,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut(),
         ) {
-            PostRow(
-                post = row.post,
-                isAuthor = row.post.authorId == topic.authorId,
-                action = action,
-                votes = votes,
-                quotedResolver = quotedPosts,
-                viewingImage = viewingImage,
-                enableAuthorOnly = enableAuthorOnly,
-                onPostAction = onPostAction,
-                onNavigateAuthorOnly = { navigateAuthorOnly(action, it) },
-                modifier = Modifier.padding(
-                    start = ReplyBandInset + ReplyBandInnerPadding,
-                    end = ReplyBandInset + ReplyBandInnerPadding,
-                    top = 10.dp,
-                    bottom = if (row.isLast) 12.dp else 10.dp,
+            Box(
+                Modifier.hotBandCard(
+                    topRounded = false,
+                    bottomRounded = row.isLast,
+                    separated = !row.isLast,
                 ),
-            )
+            ) {
+                PostRow(
+                    post = row.post,
+                    isAuthor = row.post.authorId == topic.authorId,
+                    action = action,
+                    votes = votes,
+                    quotedResolver = quotedPosts,
+                    viewingImage = viewingImage,
+                    enableAuthorOnly = enableAuthorOnly,
+                    onPostAction = onPostAction,
+                    onNavigateAuthorOnly = { navigateAuthorOnly(action, it) },
+                    modifier = Modifier.padding(
+                        start = ReplyBandInset + ReplyBandInnerPadding,
+                        end = ReplyBandInset + ReplyBandInnerPadding,
+                        top = 10.dp,
+                        bottom = if (row.isLast) 12.dp else 10.dp,
+                    ),
+                )
+            }
         }
 
         is RowSpec.Reply -> ReplyRow(

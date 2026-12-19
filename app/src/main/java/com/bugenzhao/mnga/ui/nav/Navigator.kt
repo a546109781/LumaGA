@@ -134,7 +134,6 @@ sealed class Route {
     data object BlockWords : Route()
     data object BlockedUsers : Route()
     data object About : Route()
-    data object Settings : Route()
     data object FontSizeSettings : Route()
     data object Notifications : Route()
     data object ClockIn : Route()

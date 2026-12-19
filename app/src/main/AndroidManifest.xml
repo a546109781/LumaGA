@@ -33,6 +33,35 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="mnga" />
             </intent-filter>
+
+            <!-- NGA web links opened from other apps (topics/posts, forums,
+                 users); the activity parses them in MainActivity. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="bbs.nga.cn" />
+                <data android:host="ngabbs.com" />
+                <data android:host="bbs.ngacn.cc" />
+                <data android:host="nga.178.com" />
+                <data android:path="/read.php" />
+                <data android:path="/thread.php" />
+                <data android:path="/nuke.php" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:host="bbs.nga.cn" />
+                <data android:host="ngabbs.com" />
+                <data android:host="bbs.ngacn.cc" />
+                <data android:host="nga.178.com" />
+                <data android:path="/read.php" />
+                <data android:path="/thread.php" />
+                <data android:path="/nuke.php" />
+            </intent-filter>
         </activity>
 
         <!-- Launcher entries: two aliases so the home-screen icon can be

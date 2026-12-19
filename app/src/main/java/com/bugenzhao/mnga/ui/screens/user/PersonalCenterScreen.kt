@@ -15,16 +15,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.HistoryEdu
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonAddAlt1
 import androidx.compose.material.icons.filled.PersonRemoveAlt1
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -50,16 +44,16 @@ import androidx.compose.ui.unit.dp
 import com.bugenzhao.mnga.App
 import com.bugenzhao.mnga.model.PlusFeature
 import com.bugenzhao.mnga.protos.datamodel.AuthInfo
-import com.bugenzhao.mnga.protos.datamodel.User
 import com.bugenzhao.mnga.storage.BlockWordsStorage
 import com.bugenzhao.mnga.ui.nav.Navigator
 import com.bugenzhao.mnga.ui.nav.Route
+import com.bugenzhao.mnga.ui.screens.prefs.PreferencesContent
 import com.bugenzhao.mnga.util.L
 
 /**
- * Personal center page: the former account bottom sheet (`UserMenuSheet`),
- * repackaged as a full page that slides in from the left. Current user card,
- * quick links, account switcher, sign in/out and app settings.
+ * Settings page: the former account bottom sheet (`UserMenuSheet`) plus the
+ * inlined app preferences. Current accounts, sign in/out and the preference
+ * sections all live in one scrollable page.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,7 +64,7 @@ fun PersonalCenterScreen(navigator: Navigator) {
             TopAppBar(
                 title = {
                     Text(
-                        L.str(context, "Personal Center"),
+                        L.str(context, "Settings"),
                         style = MaterialTheme.typography.titleLarge,
                         maxLines = 1,
                     )
@@ -101,8 +95,6 @@ private fun PersonalCenterContent(
     val context = LocalContext.current
     val authInfo by App.authStorage.authInfo.collectAsState()
     val allAuthInfos by App.authStorage.allAuthInfos.collectAsState()
-    val currentUser by App.currentUser.user.collectAsState()
-    val unreadCount by App.notis.unreadCountAnimated.collectAsState()
     val blockWords by App.blockWords.words.collectAsState()
     val blockedUserCount = blockWords.count { it.word.startsWith(BlockWordsStorage.userPrefix) }
 
@@ -113,84 +105,9 @@ private fun PersonalCenterContent(
         contentPadding = PaddingValues(top = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Current user card.
-        item(key = "current-user") {
-            MenuCard {
-                if (signedIn) {
-                    CurrentUserCard(user = currentUser) {
-                        currentUser?.let { user ->
-                            navigator.push(Route.UserProfile(user = user))
-                        }
-                    }
-                } else {
-                    MenuRow(
-                        icon = Icons.Filled.Person,
-                        title = L.str(context, "Sign in to NGA"),
-                        subtitle = L.str(
-                            context,
-                            "Sign in to NGA and discover more features here.",
-                        ),
-                    ) {
-                        App.authStorage.setIsSigning(true)
-                    }
-                }
-            }
-        }
-
         if (signedIn) {
             item(key = "section-quick") {
                 MenuCard {
-                    MenuRow(
-                        icon = Icons.Filled.Notifications,
-                        title = L.str(context, "Notifications"),
-                        trailing = {
-                            if (unreadCount > 0) {
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = MaterialTheme.colorScheme.primary,
-                                ) {
-                                    Text(
-                                        unreadCount.toString(),
-                                        Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onPrimary,
-                                    )
-                                }
-                            }
-                        },
-                    ) {
-                        navigator.push(Route.Notifications)
-                    }
-                    MenuRow(
-                        icon = Icons.AutoMirrored.Filled.Chat,
-                        title = L.str(context, "Short Messages"),
-                    ) {
-                        if (checkPlusFeature(PlusFeature.SHORT_MESSAGE)) {
-                            navigator.push(Route.ShortMessages)
-                        }
-                    }
-                    MenuRow(
-                        icon = Icons.Outlined.Badge,
-                        title = L.str(context, "My Profile"),
-                    ) {
-                        currentUser?.let { user ->
-                            navigator.push(Route.UserProfile(user = user))
-                        }
-                    }
-                    MenuRow(
-                        icon = Icons.Filled.Bookmark,
-                        title = L.str(context, "Favorite Topics"),
-                    ) {
-                        navigator.push(Route.Favorites)
-                    }
-                    MenuRow(
-                        icon = Icons.Filled.HistoryEdu,
-                        title = L.str(context, "History"),
-                    ) {
-                        if (checkPlusFeature(PlusFeature.TOPIC_HISTORY)) {
-                            navigator.push(Route.History)
-                        }
-                    }
                     MenuRow(
                         icon = Icons.Outlined.Shield,
                         title = L.str(context, "Block Management"),
@@ -276,16 +193,12 @@ private fun PersonalCenterContent(
             }
         }
 
-        // App settings entry.
-        item(key = "section-links") {
-            MenuCard {
-                MenuRow(
-                    icon = Icons.Filled.Settings,
-                    title = L.str(context, "Settings"),
-                ) {
-                    navigator.push(Route.Settings)
-                }
-            }
+        // App preferences, directly below the accounts card / sign out.
+        item(key = "preferences") {
+            PreferencesContent(
+                navigator = navigator,
+                modifier = Modifier.padding(top = 8.dp),
+            )
         }
 
         item(key = "footer-spacing") {
@@ -382,32 +295,5 @@ private fun AccountRow(
                 color = MaterialTheme.colorScheme.primary,
             )
         }
-    }
-}
-
-@Composable
-private fun CurrentUserCard(
-    user: User?,
-    onClick: () -> Unit,
-) {
-    val context = LocalContext.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        UserView(
-            user = user ?: User.getDefaultInstance(),
-            style = UserViewStyle.NORMAL,
-            modifier = Modifier.weight(1f),
-        )
-        Icon(
-            Icons.Filled.Group,
-            contentDescription = L.str(context, "Accounts"),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
